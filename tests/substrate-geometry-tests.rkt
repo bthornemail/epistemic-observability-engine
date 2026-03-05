@@ -12,6 +12,7 @@
          "../substrate-geometry/weyl.rkt"
          "../substrate-geometry/projection.rkt"
          "../kernel-spec.rkt"
+         racket/list
          racket/math)
 
 (provide
@@ -157,8 +158,8 @@
                 (check-true (< bound 0.01))  ; Should be < 0.01
                 (check-true (> bound 0.008))  ; Should be ≈ 0.00886
                 ;; Verify bound formula: (φ - 1)/√2
-                (let ((phi (/ (+ 1 (sqrt 5)) 2))
-                      (expected-bound (/ (- phi 1) (sqrt 2))))
+                (let* ((phi (/ (+ 1 (sqrt 5)) 2))
+                       (expected-bound (/ (- phi 1) (sqrt 2))))
                   (check-= bound expected-bound 1e-10))))
    
    (test-case "F-max Monte Carlo estimation (small sample)"
