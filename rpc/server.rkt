@@ -175,6 +175,49 @@
             (handle-rpc-zk-canonicalize params)]
            [("zk.verify")
             (handle-rpc-zk-verify params)]
+           ;; Logos Natural Language Interface RPC Methods
+           [("speak_to_logos")
+            (handle-rpc-speak-to-logos params)]
+           [("hear_from_logos")
+            (handle-rpc-hear-from-logos params)]
+           [("wordnet_query")
+            (handle-rpc-wordnet-query params)]
+           [("2afa_simulate")
+            (handle-rpc-2afa-simulate params)]
+           [("logos_8tuple")
+            (handle-rpc-logos-8tuple params)]
+           ;; H¹ Cohomology RPC Methods
+           [("h1.extract_binding_algebra")
+            (let ((code (hash-ref params 'code)))
+              (handle-rpc-h1-extract-binding-algebra code))]
+           [("h1.build_scope_topology")
+            (let ((bindings (hash-ref params 'bindings)))
+              (handle-rpc-h1-build-scope-topology bindings))]
+           [("h1.build_cech_complex")
+            (let ((topology (hash-ref params 'topology)))
+              (handle-rpc-h1-build-cech-complex topology))]
+           [("h1.build_chain_complex")
+            (let ((cech (hash-ref params 'cech)))
+              (handle-rpc-h1-build-chain-complex cech))]
+           [("h1.compute_h1")
+            (let ((cech (hash-ref params 'cech)))
+              (handle-rpc-h1-compute-h1 cech))]
+           [("h1.compute_cyclomatic_complexity")
+            (let ((code (hash-ref params 'code)))
+              (handle-rpc-h1-compute-cyclomatic-complexity code))]
+           [("h1.validate_hypothesis")
+            (let ((code (hash-ref params 'code))
+                  (k (hash-ref params 'k 1)))
+              (handle-rpc-h1-validate-hypothesis code k))]
+           ;; MCH Framework RPC Methods
+           [("mch.ascend")
+            (handle-rpc-mch-ascend params)]
+           [("mch.hopflift")
+            (handle-rpc-mch-hopflift params)]
+           [("mch.merkaba_primitive")
+            (handle-rpc-mch-merkaba-primitive params)]
+           [("mch.octonionic_closure")
+            (handle-rpc-mch-octonionic-closure params)]
            [else
             (error (format "Unknown method: ~a" method))])))
     (let* ((end-time (current-inexact-milliseconds))

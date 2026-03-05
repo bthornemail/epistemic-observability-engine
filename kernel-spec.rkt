@@ -93,11 +93,58 @@
 ;; This file only provides the struct definitions and type predicates.
 
 ;; ==============================================================================
+;; 6. Logos Integration Structures (New in v2.0)
+;; ==============================================================================
+
+;; Logos 8-Tuple: 2DFA ≅ R5RS Types ≅ Octonion 8D
+(struct Logos-8Tuple
+  (Q        ; States: 21 solids (Boolean/1/real)
+   Sigma    ; Alphabet: Symbols (Symbol/e₁)
+   L        ; Left endmarker: null = 0! = 1 (Pair/car/e₂)
+   R        ; Right endmarker: infinity (Pair/cdr/e₃)
+   delta    ; Transition: Octonion×Hopf×Fano (Procedure/e₄)
+   s        ; Start: primordial point (Number/e₅)
+   t        ; Accept: consensus unit octonion (Char/String/e₆)
+   r)       ; Reject: chirality broken (Vector/e₇)
+  #:transparent)
+
+;; 2AFA: Two-Way Alternating Finite Automaton for natural language
+(struct 2AFA
+  (states        ; State set (21 solids)
+   alphabet      ; Symbol set
+   left-marker   ; Left boundary
+   right-marker  ; Right boundary
+   transition    ; Transition function
+   start         ; Start state
+   accept        ; Accept state
+   reject        ; Reject state
+   alternation)  ; Alternation function (for 2AFA)
+  #:transparent)
+
+;; Float Correspondence: Virtual 0D/3D ↔ Float structure
+(struct Float-Correspondence
+  (sign       ; 1D: direction (real)
+   exponent   ; 0D: scale reference (virtual, whole numbers)
+   mantissa)  ; 3D: unique precision (virtual, natural numbers)
+  #:transparent)
+
+;; Solid State: For 21 vertex-transitive solids
+(struct Solid-State
+  (solid-name    ; Name of the solid
+   octonion      ; Associated octonion
+   e8-point)     ; E8-Point representation
+  #:transparent)
+
+;; ==============================================================================
 ;; IMPLEMENTATIONS
 ;; These are implemented in their respective packages:
 ;; - substrate-core/cbs.rkt, substrate-core/provenance.rkt
+;; - substrate-core/logos-8tuple.rkt, substrate-core/factorial-zero.rkt
+;; - substrate-core/float-correspondence.rkt
 ;; - substrate-geometry/weyl.rkt, substrate-geometry/projection.rkt
+;; - substrate-geometry/21-solids.rkt, substrate-geometry/universal-constants.rkt
 ;; - substrate-logic/dual-pair.rkt, substrate-logic/access-control.rkt
+;; - substrate-logic/nl-interface.rkt
 ;; - substrate-observability/parameterize.rkt, substrate-observability/qstar.rkt
 ;; - rpc/handlers.rkt
 ;;

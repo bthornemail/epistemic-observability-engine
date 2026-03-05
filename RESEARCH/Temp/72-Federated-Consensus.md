@@ -270,7 +270,6 @@ Computational meaning: Parallel transport along policy change"
 - Enables gauge theory
 
 ### 4. No metaphorical baggage
-- No "Plato" or "Abbasiyyah" — just computational structures
 - Clear information-theoretic meaning
 - Directly implementable
 - Testable and verifiable

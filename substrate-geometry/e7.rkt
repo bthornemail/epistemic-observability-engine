@@ -19,6 +19,8 @@
  e7-get-simple-roots
  
  ;; 56D Fundamental Representation
+ E7-56-Vector?
+ E7-56-Vector-coords
  make-e7-56-vector
  project-e8-to-e7-56
  e7-56-distance

@@ -49,3 +49,10 @@
 (printf "For ZK-STARK, use ℱ_max = ~a\n" (real->decimal-string estimated-max 8))
 (printf "\n")
 
+
+
+
+
+
+
+

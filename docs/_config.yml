@@ -1,0 +1,52 @@
+# Jekyll configuration for GitHub Pages
+title: Epistemic Observability Engine
+description: A unified computational substrate for creation - integrating automata theory, type theory, and geometric algebra
+url: https://your-username.github.io
+baseurl: /epistemic-observability-engine
+
+# Theme
+theme: jekyll-theme-minimal
+
+# Plugins
+plugins:
+  - jekyll-relative-links
+  - jekyll-readme-index
+
+# Navigation
+navigation:
+  - title: Getting Started
+    url: /getting-started/
+  - title: For Users
+    url: /users/
+  - title: For Developers
+    url: /developers/
+  - title: For Researchers
+    url: /researchers/
+  - title: Theory
+    url: /theory/
+
+# Site metadata
+author: Epistemic Observability Research Group
+version: 2.0
+github_repo: epistemic-observability-engine
+
+# Exclude from processing
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor
+  - README.md
+  - LICENSE
+
+# Markdown settings
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+# Build settings
+safe: true
+lsi: false
+incremental: false
+

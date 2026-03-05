@@ -14,6 +14,7 @@
 
 (provide
  ;; Octonion structure (8D non-associative algebra)
+ Octonion?
  make-octonion
  octonion->list
  list->octonion
@@ -197,22 +198,19 @@
    Preserves octonion multiplication table"
   ;; G2 automorphisms are 14-dimensional, but we simplify here
   ;; Full implementation would use G2 Lie algebra generators
-  (let ((coords (Octonion-coords oct))
-        (real-part (first coords))
-        (imag-parts (rest coords)))
-    ;; For now, return identity (full G2 rotation requires 14D matrix)
-    ;; This is a placeholder - full implementation in future
-    oct))
+  ;; For now, return identity (full G2 rotation requires 14D matrix)
+  ;; This is a placeholder - full implementation in future
+  oct)
 
 (define (g2-preserves-multiplication? rotation a b)
   "Verify that G2 rotation preserves octonion multiplication:
    φ(a·b) = φ(a)·φ(b)"
-  (let ((rot-a (apply-g2-rotation a rotation))
-        (rot-b (apply-g2-rotation b rotation))
-        (rot-ab (apply-g2-rotation (octonion-multiply a b) rotation))
-        (mult-rot (octonion-multiply rot-a rot-b)))
+  (let* ((rot-a (apply-g2-rotation a rotation))
+         (rot-b (apply-g2-rotation b rotation))
+         (rot-ab (apply-g2-rotation (octonion-multiply a b) rotation))
+         (mult-rot (octonion-multiply rot-a rot-b)))
     ;; Check if rot-ab ≈ mult-rot (within tolerance)
-      (let ((diff (octonion-associator rot-ab 
+    (let ((diff (octonion-associator rot-ab 
                                      (octonion-multiply rot-a (make-octonion -1 0 0 0 0 0 0 0))
                                      rot-b)))
       (< (octonion-norm diff) 1e-10))))

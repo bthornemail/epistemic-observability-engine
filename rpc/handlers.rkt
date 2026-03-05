@@ -5,6 +5,7 @@
 ;; Implements handlers for canonicalize, grant-access, evaluate-q
 
 (require "../kernel-spec.rkt"
+         "../substrate-core/logos-8tuple.rkt"
          "../substrate-geometry/weyl.rkt"
          "../substrate-geometry/e8.rkt"
          "../substrate-geometry/f4.rkt"
@@ -14,10 +15,19 @@
          "../substrate-geometry/projection.rkt"
          "../substrate-geometry/inverse.rkt"
          "../substrate-logic/access-control.rkt"
+         "../substrate-logic/nl-interface.rkt"
          "../substrate-observability/qstar.rkt"
          "../substrate-observability/parameterize.rkt"
          "../substrate-zk/circuit.rkt"
          "../substrate-zk/field-selection.rkt"
+         "../substrate-cohomology/binding-algebra.rkt"
+         "../substrate-cohomology/scope-topology.rkt"
+         "../substrate-cohomology/cech-complex.rkt"
+         "../substrate-cohomology/chain-complex.rkt"
+         "../substrate-cohomology/cohomology.rkt"
+         "../substrate-cohomology/validation.rkt"
+         "../substrate-cohomology/mch-framework.rkt"
+         "../substrate-cohomology/merkaba-primitives.rkt"
          "../utils/errors.rkt"
          "../utils/validation.rkt"
          racket/date
@@ -45,7 +55,26 @@
  handle-rpc-render-600cell
  ;; ZK-STARK RPC Methods
  handle-rpc-zk-canonicalize
- handle-rpc-zk-verify)
+ handle-rpc-zk-verify
+ ;; Logos Natural Language Interface RPC Methods
+ handle-rpc-speak-to-logos
+ handle-rpc-hear-from-logos
+ handle-rpc-wordnet-query
+ handle-rpc-2afa-simulate
+ handle-rpc-logos-8tuple
+ ;; H¹ Cohomology RPC Methods
+ handle-rpc-h1-extract-binding-algebra
+ handle-rpc-h1-build-scope-topology
+ handle-rpc-h1-build-cech-complex
+ handle-rpc-h1-build-chain-complex
+ handle-rpc-h1-compute-h1
+ handle-rpc-h1-compute-cyclomatic-complexity
+ handle-rpc-h1-validate-hypothesis
+ ;; MCH Framework RPC Methods
+ handle-rpc-mch-ascend
+ handle-rpc-mch-hopflift
+ handle-rpc-mch-merkaba-primitive
+ handle-rpc-mch-octonionic-closure)
 
 ;; Handle RPC canonicalize request
 (define (handle-rpc-canonicalize vec)
@@ -311,4 +340,361 @@
             (is-valid (verify-proof proof)))
        (hasheq 'valid is-valid
                'f-max-bound f-max)))))
+
+;; ==============================================================================
+;; Logos Natural Language Interface RPC Methods
+;; ==============================================================================
+
+(define (handle-rpc-speak-to-logos input)
+  "Natural language input → geometric output.
+   
+   Parameters: {\"input\": \"natural language text\"}
+   Returns: {\"state\": ..., \"geometric\": [...], \"accepted\": true/false}"
+  (handle-errors
+   (lambda ()
+     (let* ((input-text (if (hash? input) (hash-ref input 'input "") input))
+            (result (speak-to-logos input-text))
+            (final-state (car result))
+            (geometric-output (cdr result)))
+       (hasheq
+        'state (if (symbol? final-state) (symbol->string final-state) final-state)
+        'geometric (E8-Point-coords geometric-output)
+        'accepted #t)))))
+
+(define (handle-rpc-hear-from-logos state)
+  "Geometric state → natural language output.
+   
+   Parameters: {\"state\": \"solid-name\"} or E8-Point
+   Returns: {\"output\": \"natural language text\"}"
+  (handle-errors
+   (lambda ()
+     (let* ((state-symbol (if (hash? state)
+                             (string->symbol (hash-ref state 'state "point"))
+                             (if (symbol? state) state 'point)))
+            (output (hear-from-logos state-symbol)))
+       (hasheq
+        'output output
+        'state (if (symbol? state-symbol) (symbol->string state-symbol) state-symbol))))))
+
+(define (handle-rpc-wordnet-query word)
+  "WordNet lookup and Fano mapping.
+   
+   Parameters: {\"word\": \"word-to-query\"}
+   Returns: {\"fano-point\": 1-7, \"word\": \"representative-word\"}"
+  (handle-errors
+   (lambda ()
+     (let* ((word-str (if (hash? word) (hash-ref word 'word "") word))
+            (word-sym (if (string? word-str) (string->symbol word-str) word-str))
+            (fano-id (wordnet->fano word-sym))
+            (representative (fano->wordnet fano-id)))
+       (hasheq
+        'word (if (string? word-str) word-str (symbol->string word-sym))
+        'fano-point fano-id
+        'representative-word (symbol->string representative))))))
+
+(define (handle-rpc-2afa-simulate params)
+  "Direct 2AFA simulation.
+   
+   Parameters: {\"input\": [...], \"automaton\": \"logos\"}
+   Returns: {\"final-state\": ..., \"accepted\": true/false}"
+  (handle-errors
+   (lambda ()
+     (let* ((input (hash-ref params 'input '()))
+            (automaton-type (hash-ref params 'automaton "logos"))
+            (automaton (if (string=? automaton-type "logos")
+                         (make-logos-2afa)
+                         (make-logos-2afa)))  ; Default to Logos
+            (result (run-2afa automaton input))
+            (final-state (car result))
+            (accepted (cdr result)))
+       (hasheq
+        'final-state (if (symbol? final-state) (symbol->string final-state) final-state)
+        'accepted accepted)))))
+
+(define (handle-rpc-logos-8tuple params)
+  "8-tuple operations.
+   
+   Parameters: {\"operation\": \"create|convert|validate\", ...}
+   Returns: 8-tuple representation or validation result"
+  (handle-errors
+   (lambda ()
+     (let* ((operation (hash-ref params 'operation "create"))
+            (result (case operation
+                     [("create" "make")
+                      (let* ((Q (hash-ref params 'Q #t))
+                            (Sigma (hash-ref params 'Sigma 'default))
+                            (L (hash-ref params 'L '()))
+                            (R (hash-ref params 'R '∞))
+                            (delta (hash-ref params 'delta (lambda (x y) (cons x y))))
+                            (s (hash-ref params 's 0))
+                            (t (hash-ref params 't #\t))
+                            (r (hash-ref params 'r (vector))))
+                       (make-logos-8tuple Q Sigma L R delta s t r))]
+                     [("convert" "to-octonion")
+                      (let ((8tuple (hash-ref params '8tuple #f)))
+                        (if 8tuple
+                            (logos-8tuple->octonion 8tuple)
+                            (error "8-tuple required for conversion")))]
+                     [("to-e8" "to-e8-point")
+                      (let ((8tuple (hash-ref params '8tuple #f)))
+                        (if 8tuple
+                            (logos-8tuple->e8-point 8tuple)
+                            (error "8-tuple required for conversion")))]
+                     [("validate")
+                      (let ((8tuple (hash-ref params '8tuple #f)))
+                        (if 8tuple
+                            (validate-logos-8tuple 8tuple)
+                            (error "8-tuple required for validation")))]
+                     [else (error (format "Unknown operation: ~a" operation))])))
+       (if (Logos-8Tuple? result)
+           (hasheq
+            '8tuple (hasheq
+                    'Q (Logos-8Tuple-Q result)
+                    'Sigma (Logos-8Tuple-Sigma result)
+                    'L (Logos-8Tuple-L result)
+                    'R (Logos-8Tuple-R result)
+                    'delta "procedure"
+                    's (Logos-8Tuple-s result)
+                    't (Logos-8Tuple-t result)
+                    'r (Logos-8Tuple-r result))
+            'validated (validate-logos-8tuple result))
+           (if (Octonion? result)
+               (hasheq 'octonion (octonion->list result))
+               (if (E8-Point? result)
+                   (hasheq 'e8-point (E8-Point-coords result))
+                   (hasheq 'result result))))))))
+
+;; ==============================================================================
+;; H¹ Cohomology RPC Handlers
+;; ==============================================================================
+
+;; Handle RPC extract binding algebra
+(define (handle-rpc-h1-extract-binding-algebra code)
+  "Extract binding algebra from R5RS code"
+  (handle-errors
+   (lambda ()
+     (let ((binding-algebra (extract-binding-algebra code)))
+       (hasheq 'bindings (map (lambda (b)
+                               (hasheq 'name (if (symbol? (Binding-name b))
+                                                (symbol->string (Binding-name b))
+                                                (Binding-name b))
+                                      'params (map (lambda (p)
+                                                    (if (symbol? p)
+                                                        (symbol->string p)
+                                                        p))
+                                                  (Binding-params b))
+                                      'scope (Binding-scope b)
+                                      'type (if (symbol? (Binding-type b))
+                                               (symbol->string (Binding-type b))
+                                               (Binding-type b))))
+                             (Binding-Algebra-bindings binding-algebra))
+               'ring (hasheq 'elements (length (Commutative-Ring-elements (Binding-Algebra-ring binding-algebra)))))))))
+
+;; Handle RPC build scope topology
+(define (handle-rpc-h1-build-scope-topology bindings-json)
+  "Build scope topology from bindings"
+  (handle-errors
+   (lambda ()
+     ;; Convert JSON bindings back to Binding structs (simplified)
+     (let ((bindings (map (lambda (b-json)
+                           (Binding (string->symbol (hash-ref b-json 'name))
+                                   (map string->symbol (hash-ref b-json 'params))
+                                   (hash-ref b-json 'body)
+                                   (hash-ref b-json 'scope)
+                                   (string->symbol (hash-ref b-json 'type))))
+                         bindings-json))
+           (topology (build-scope-topology bindings)))
+       (hasheq 'bindings (length bindings)
+               'open-sets (length (Scope-Topology-open-sets topology))
+               'intersections (length (Scope-Topology-intersections topology)))))))
+
+;; Handle RPC build Čech complex
+(define (handle-rpc-h1-build-cech-complex topology-json)
+  "Build Čech complex from scope topology"
+  (handle-errors
+   (lambda ()
+     ;; Simplified: build from open sets
+     (let ((open-sets (hash-ref topology-json 'open-sets '()))
+           (cech (if (empty? open-sets)
+                    '()
+                    (build-cech-complex open-sets))))
+       (hasheq 'simplices (length cech)
+               'max-dimension (if (empty? cech)
+                                 0
+                                 (apply max (map Simplex-dimension cech))))))))
+
+;; Handle RPC build chain complex
+(define (handle-rpc-h1-build-chain-complex cech-json)
+  "Build chain complex from Čech complex"
+  (handle-errors
+   (lambda ()
+     (let ((simplices (hash-ref cech-json 'simplices '()))
+           (C0 (build-0-chains simplices))
+           (C1 (build-1-chains simplices))
+           (C2 (build-2-chains simplices)))
+       (hasheq 'C0 (length C0)
+               'C1 (length C1)
+               'C2 (length C2))))))
+
+;; Handle RPC compute H¹
+(define (handle-rpc-h1-compute-h1 cech-json)
+  "Compute H¹ cohomology from Čech complex"
+  (handle-errors
+   (lambda ()
+     (let ((simplices (hash-ref cech-json 'simplices '()))
+           (h1 (compute-h1 simplices)))
+       (hasheq 'h1 h1
+               'beta1 h1
+               'betti-numbers (hasheq 'b0 (compute-betti-number 0 simplices)
+                                     'b1 h1
+                                     'b2 (compute-betti-number 2 simplices)))))))
+
+;; Handle RPC compute cyclomatic complexity
+(define (handle-rpc-h1-compute-cyclomatic-complexity code)
+  "Compute cyclomatic complexity V(G)"
+  (handle-errors
+   (lambda ()
+     (let ((vg (compute-cyclomatic-complexity code)))
+       (hasheq 'vg vg
+               'edges 0  ; Placeholder
+               'nodes 0  ; Placeholder
+               'components 1)))))
+
+;; Handle RPC validate hypothesis
+(define (handle-rpc-h1-validate-hypothesis code k)
+  "Validate H¹ = V(G) - k hypothesis"
+  (handle-errors
+   (lambda ()
+     (let ((result (validate-h1-hypothesis code k)))
+       (hasheq 'h1 (Validation-Result-h1 result)
+               'vg (Validation-Result-vg result)
+               'k k
+               'expected (Validation-Result-expected result)
+               'matches (Validation-Result-matches? result)
+               'error (Validation-Result-error result))))))
+
+;; ==============================================================================
+;; MCH Framework RPC Handlers
+;; ==============================================================================
+
+;; Helper: Convert simplices to JSON
+(define (simplices->json simplices)
+  "Convert list of simplices to JSON format"
+  (map (lambda (s)
+         (hasheq 'vertices (Simplex-vertices s)
+                 'dimension (Simplex-dimension s)
+                 'bindings (Simplex-bindings s)))
+       simplices))
+
+;; Helper: Convert JSON to simplices
+(define (json->simplices json-data)
+  "Convert JSON to list of simplices"
+  (map (lambda (s-json)
+         (Simplex (hash-ref s-json 'vertices)
+                  (hash-ref s-json 'dimension)
+                  (hash-ref s-json 'bindings '())))
+       json-data))
+
+;; Helper: Convert Betti numbers to JSON
+(define (betti-numbers->json betti)
+  "Convert betti-numbers struct to JSON"
+  (hasheq 'beta0 (betti-numbers-beta0 betti)
+          'beta1 (betti-numbers-beta1 betti)
+          'beta2 (betti-numbers-beta2 betti)
+          'beta3 (betti-numbers-beta3 betti)
+          'beta4 (betti-numbers-beta4 betti)
+          'beta5 (betti-numbers-beta5 betti)
+          'beta6 (betti-numbers-beta6 betti)
+          'beta7 (betti-numbers-beta7 betti)))
+
+;; Helper: Convert MCH result to JSON
+(define (mch-result->json result)
+  "Convert mch-result struct to JSON"
+  (hasheq 'baseH1 (mch-result-base-h1 result)
+          'liftedH1 (mch-result-lifted-h1 result)
+          'bettiNumbers (betti-numbers->json (mch-result-betti-numbers result))
+          'closureLevel (mch-result-closure-level result)
+          'octonionicClosure (mch-result-octonionic-closure result)))
+
+;; Handle RPC MCH ascend
+(define (handle-rpc-mch-ascend params)
+  "Perform full MCH ascent (9-layer Hopf lift with Merkaba primitives)"
+  (handle-errors
+   (lambda ()
+     (let* ((simplices-json (hash-ref params 'simplices '()))
+            (simplices (if (empty? simplices-json)
+                          '()
+                          (json->simplices simplices-json)))
+            (options (hash-ref params 'options (hash)))
+            (result (mch-ascend simplices #:options options)))
+       (mch-result->json result)))))
+
+;; Handle RPC MCH hopflift
+(define (handle-rpc-mch-hopflift params)
+  "Apply a single Hopf lift to simplices"
+  (handle-errors
+   (lambda ()
+     (let* ((simplices-json (hash-ref params 'simplices '()))
+            (simplices (if (empty? simplices-json)
+                          '()
+                          (json->simplices simplices-json)))
+            (layer (hash-ref params 'layer 0))
+            (primitive-str (hash-ref params 'primitive #f))
+            (primitive (if primitive-str (string->symbol primitive-str) #f)))
+       (cond
+         [(= layer 9)
+          ;; Octonionic lift
+          (let ((lifted (hopf-lift-octonionic simplices)))
+            (hasheq 'simplices (simplices->json lifted)
+                    'bettiChange (hasheq 'beta1 -1 'beta3 1 'beta7 1)
+                    'layer layer
+                    'primitive primitive-str))]
+         [else
+          ;; S³→S² lift
+          (let ((lifted (hopf-lift-s3-s2 simplices)))
+            (hasheq 'simplices (simplices->json lifted)
+                    'bettiChange (hasheq 'beta1 1)
+                    'layer layer
+                    'primitive primitive-str))])))))
+
+;; Handle RPC MCH merkaba primitive
+(define (handle-rpc-mch-merkaba-primitive params)
+  "Add a Merkaba primitive to simplices"
+  (handle-errors
+   (lambda ()
+     (let* ((simplices-json (hash-ref params 'simplices '()))
+            (simplices (if (empty? simplices-json)
+                          '()
+                          (json->simplices simplices-json)))
+            (primitive-str (hash-ref params 'primitive))
+            (primitive (string->symbol primitive-str))
+            (lifted (add-merkaba-primitive simplices primitive)))
+       (hasheq 'simplices (simplices->json lifted)
+               'primitive primitive-str
+               'bettiChange (cond
+                             [(member primitive '(tetrahedron cube octahedron dodecahedron icosahedron))
+                              (hasheq 'beta1 1)]
+                             [(member primitive '(snub-cube snub-dodecahedron))
+                              (hasheq 'beta1 -1 'beta3 1 'beta7 1)]
+                             [else (hasheq)]))))))
+
+;; Handle RPC MCH octonionic closure
+(define (handle-rpc-mch-octonionic-closure params)
+  "Compute octonionic closure (final chiral transformation)"
+  (handle-errors
+   (lambda ()
+     (let* ((simplices-json (hash-ref params 'simplices '()))
+            (simplices (if (empty? simplices-json)
+                          '()
+                          (json->simplices simplices-json)))
+            (lifted (hopf-lift-octonionic simplices))
+            (betti (compute-full-homology lifted)))
+       (hasheq 'reached #t
+               'fanoPlaneEncoding (hasheq 'points '(1 2 3 4 5 6 7)
+                                         'lines '((1 2 3) (1 4 5) (1 6 7)
+                                                  (2 4 6) (2 5 7)
+                                                  (3 4 7) (3 5 6)))
+               'g2Symmetry #t
+               'exceptionalLieAlgebra "G2"
+               'bettiNumbers (betti-numbers->json betti))))))
 
